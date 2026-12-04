@@ -157,7 +157,7 @@ fhbeg=$(${NHOUR:?} "${valid}")
 if [[ "${fhbeg}" -le 0 ]]; then
     fhbeg=03
 fi
-((fhbeg = (10#${fhbeg} - 1) / 3 * 3 + 3))
+((fhbeg = ($(to_decimal ${fhbeg}) - 1) / 3 * 3 + 3))
 if [[ "${fhbeg}" -lt 10 ]]; then
     fhbeg="0${fhbeg}"
 fi
@@ -217,22 +217,22 @@ if [[ "${netwk}" == "gdas" ]]; then
             ;;
         pgbgm6)
             geslist='
-   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhm6} 
+   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhm6}
    ${COMINgdas}/gdas.t${cyc}z.pgrbf${fhm6}'
             ;;
         pgbgm3)
             geslist='
-   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhm3} 
+   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhm3}
    ${COMINgdas}/gdas.t${cyc}z.pgrbf${fhm3}'
             ;;
         pgbgp3)
             geslist='
-   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhp3} 
+   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fhp3}
    ${COMINgdas}/gdas.t${cyc}z.pgrbf${fhp3}'
             ;;
         pgbcur)
             geslist='
-   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fh} 
+   ${COMINgdas}/gdas.t${cyc}z.pgrbh${fh}
    ${COMINgdas}/gdas.t${cyc}z.pgrbf${fh}'
             fhbeg=00
             ;;
@@ -493,42 +493,42 @@ elif [[ "${netwk}" == "cfs-cdas" ]]; then
             ;;
         pgbges)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fh} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fh}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbf${fh}'
             ;;
         pgiges)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fh} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fh}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbif${fh}'
             ;;
         pgbgm6)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhm6} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhm6}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbf${fhm6}'
             ;;
         pgigm6)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhm6} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhm6}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbif${fhm6}'
             ;;
         pgbgm3)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhm3} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhm3}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbf${fhm3}'
             ;;
         pgigm3)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhm3} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhm3}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbif${fhm3}'
             ;;
         pgbgp3)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhp3} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fhp3}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbf${fhp3}'
             ;;
         pgigp3)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhp3} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fhp3}
 
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbif${fhp3}'
             ;;
@@ -548,13 +548,13 @@ elif [[ "${netwk}" == "cfs-cdas" ]]; then
             ;;
         pgbcur)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fh} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbh${fh}
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbf${fh}'
             fhbeg=00
             ;;
         pgicur)
             geslist='
-   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fh} 
+   ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbih${fh}
 
    ${COMINcfs_cdas}/cdas1.t${cyc}z.pgrbif${fh}'
             fhbeg=00
@@ -1565,39 +1565,39 @@ fi
 fh=${fhbeg}
 if [[ -z "${PDY}" ]]; then echo "getges.sh WARNING: \${PDY} variable not set" >&2; fi
 while [[ "${fh}" -le "${fhend}" ]]; do
-    ((fhm6 = 10#${fh} - 6))
+    ((fhm6 = $(to_decimal ${fh}) - 6))
     if [[ ${fhm6} -lt 10 && ${fhm6} -ge 0 ]]; then
         fhm6=0${fhm6}
     fi
-    ((fhm5 = 10#${fh} - 5))
+    ((fhm5 = $(to_decimal ${fh}) - 5))
     if [[ ${fhm5} -lt 10 && ${fhm5} -ge 0 ]]; then
         fhm5=0${fhm5}
     fi
-    ((fhm4 = 10#${fh} - 4))
+    ((fhm4 = $(to_decimal ${fh}) - 4))
     if [[ ${fhm4} -lt 10 && ${fhm4} -ge 0 ]]; then
         fhm4=0${fhm4}
     fi
-    ((fhm3 = 10#${fh} - 3))
+    ((fhm3 = $(to_decimal ${fh}) - 3))
     if [[ ${fhm3} -lt 10 && ${fhm3} -ge 0 ]]; then
         fhm3=0${fhm3}
     fi
-    ((fhm2 = 10#${fh} - 2))
+    ((fhm2 = $(to_decimal ${fh}) - 2))
     if [[ ${fhm2} -lt 10 && ${fhm2} -ge 0 ]]; then
         fhm2=0${fhm2}
     fi
-    ((fhm1 = 10#${fh} - 1))
+    ((fhm1 = $(to_decimal ${fh}) - 1))
     if [[ ${fhm1} -lt 10 && ${fhm1} -ge 0 ]]; then
         fhm1=0${fhm1}
     fi
-    ((fhp1 = 10#${fh} + 1))
+    ((fhp1 = $(to_decimal ${fh}) + 1))
     if [[ ${fhp1} -lt 10 ]]; then
         fhp1=0${fhp1}
     fi
-    ((fhp2 = 10#${fh} + 2))
+    ((fhp2 = $(to_decimal ${fh}) + 2))
     if [[ ${fhp2} -lt 10 ]]; then
         fhp2=0${fhp2}
     fi
-    ((fhp3 = 10#${fh} + 3))
+    ((fhp3 = $(to_decimal ${fh}) + 3))
     if [[ ${fhp3} -lt 10 ]]; then
         fhp3=0${fhp3}
     fi
@@ -1642,7 +1642,7 @@ while [[ "${fh}" -le "${fhend}" ]]; do
             break 2
         fi
     done
-    fh=$((10#${fh} + 10#${fhinc}))
+    fh=$(( $(to_decimal ${fh}) + $(to_decimal ${fhinc}) ))
     if [[ ${fh} -lt 10 ]]; then
         fh=0${fh}
     fi

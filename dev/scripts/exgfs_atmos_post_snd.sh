@@ -88,17 +88,17 @@ for fhr in "${hour_list[@]}"; do
     if [[ ! -s "${DATA}/${fhr}" ]]; then mkdir -p "${DATA}/${fhr}"; fi
     export FINT=${NINT1}
     ## 1-hourly output before $NEND1, 3-hourly output after
-    if [[ $((10#${fhr})) -gt $((10#${NEND1})) ]]; then
+    if [[ $(($(to_decimal ${fhr}))) -gt $(( $(to_decimal ${NEND1}) )) ]]; then
         export FINT=${NINT3}
     fi
-    if [[ $((10#${fhr})) -eq 0 ]]; then
+    if [[ $(($(to_decimal ${fhr}))) -eq 0 ]]; then
         export F00FLAG="YES"
     else
         export F00FLAG="NO"
     fi
 
     # Convert fhr to integer
-    fhr_int=$((10#${fhr}))
+    fhr_int=$(($(to_decimal ${fhr})))
 
     # Get previous hour
     if ((fhr_int == STARTHOUR)); then
@@ -145,10 +145,10 @@ fhr="$(printf "%03d" "${ENDHOUR}")"
 export fhr
 export FINT=${NINT1}
 ## 1-hourly output before $NEND1, 3-hourly output after
-if [[ $((10#${fhr})) -gt $((10#${NEND1})) ]]; then
+if [[ $(($(to_decimal ${fhr}))) -gt $(( $(to_decimal ${NEND1}) )) ]]; then
     export FINT=${NINT3}
 fi
-if [[ $((10#${fhr})) -eq 0 ]]; then
+if [[ $(($(to_decimal ${fhr}))) -eq 0 ]]; then
     export F00FLAG="YES"
 else
     export F00FLAG="NO"

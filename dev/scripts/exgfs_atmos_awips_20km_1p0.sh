@@ -180,7 +180,7 @@ for GRID in conus ak prico pac 003; do
     # Restore default pgm after override
     pgm=$(basename "${BASH_SOURCE[0]}")
 
-    if [[ ${GRID} = "003" && $((10#${fcsthr} % 6)) == 0 ]]; then
+    if [[ ${GRID} = "003" && $(( $(to_decimal ${fcsthr}) % 6)) == 0 ]]; then
         export FORT11="awps_file_f${fcsthr}_${GRID}"
         export FORT31="awps_file_fi${fcsthr}_${GRID}"
         export FORT51="grib2.awpgfs${fcsthr}.${GRID}"

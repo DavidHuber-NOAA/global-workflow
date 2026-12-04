@@ -153,7 +153,7 @@ firstfile="${ATMOS_MASTER_OUTPUT}/sfs.t${cyc}z.master.f000.grib2"
 vt_init=$(${WGRIB2} "${firstfile}" -d 1 -vt)
 vt_date=${vt_init:7:10}
 yy_init=${vt_init:7:4}
-mm_init=$((10#${vt_init:11:2})) # Force base-10 to avoid '08' octal errors
+mm_init=$(( $(to_decimal ${vt_init:11:2}) )) # Force base-10 to avoid '08' octal errors
 
 lastfile=$(find "${ATMOS_MASTER_OUTPUT}" -maxdepth 1 -name "sfs.t${cyc}z.master.f*.grib2" | sort -V | tail -1)
 echo "${lastfile}"
@@ -165,8 +165,8 @@ echo "INFO: Total forecast length is ${lastfhr} hours."
 
 vt_final=$(${WGRIB2} "${lastfile}" -d 1 -vt)
 yy_final=${vt_final:7:4}
-mm_final=$((10#${vt_final:11:2}))
-dd_final=$((10#${vt_final:13:2}))
+mm_final=$(( $(to_decimal ${vt_final:11:2}) ))
+dd_final=$(( $(to_decimal ${vt_final:13:2}) ))
 
 #------------------------------------------------------------------------------
 # STAGE 1: VARIABLE EXTRACTION (6-HOURLY)

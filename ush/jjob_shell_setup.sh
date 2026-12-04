@@ -7,7 +7,7 @@
 #
 # Handles:
 #   - Sourcing utility functions (wait_for_file, dataroot_com_path, timer,
-#       err_exit)
+#       err_exit, to_decimal, setup_data_dir)
 #   - Setting shell options (nullglob)
 #   - Each utility script exports its own functions via declare -xf
 #   - Activating strict mode (set -eu) and tracing (set -x)
@@ -35,6 +35,7 @@ source "${USHglobal}/wait_for_file.sh"
 source "${USHglobal}/dataroot_com_path.sh"
 source "${USHglobal}/timer.sh"
 source "${USHglobal}/err_exit.sh"
+source "${USHglobal}/to_decimal.sh"
 shopt -s nullglob # Allow null globs instead of treating * as literal
 
 ##############################################

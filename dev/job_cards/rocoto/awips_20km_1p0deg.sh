@@ -32,7 +32,7 @@ echo "=============== BEGIN AWIPS ==============="
 fhrlst=$(echo "${FHRLST}" | sed -e 's/_/ /g; s/f/ /g; s/,/ /g')
 
 for fhr3 in ${fhrlst}; do
-    fhr=$((10#${fhr3}))
+    fhr=$(( $(to_decimal ${fhr3}) ))
     # Process every 3 hrs from hour 0 up to hour 84
     if [[ ${fhr} -ge 0 ]] && [[ ${fhr} -le 84 ]]; then
         if ((fhr % 3 == 0)); then

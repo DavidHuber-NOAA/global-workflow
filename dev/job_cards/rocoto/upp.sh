@@ -23,7 +23,7 @@ fi
 export job="upp"
 export jobid="${job}.$$"
 
-export FORECAST_HOUR=$((10#${FHR3}))
+export FORECAST_HOUR=$(( $(to_decimal ${FHR3}) ))
 
 ###############################################################
 # Execute the JJOB

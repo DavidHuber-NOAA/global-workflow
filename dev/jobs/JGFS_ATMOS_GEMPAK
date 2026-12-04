@@ -38,7 +38,7 @@ for grid in 0p25 40km 35km_atl 35km_pac; do
     fi
 done
 
-fhr=10#${FHR3}
+fhr=$(to_decimal ${FHR3})
 ocean_domain_max=180
 if ((ocean_domain_max > FHMAX_GFS)); then
     ocean_domain_max=${FHMAX_GFS}

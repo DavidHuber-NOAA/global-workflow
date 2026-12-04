@@ -18,7 +18,7 @@ to_seconds() {
     hh=${hhmmss:0:2}
     mm=${hhmmss:2:2}
     ss=${hhmmss:4:2}
-    seconds=$((10#${hh} * 3600 + 10#${mm} * 60 + 10#${ss}))
+    seconds=$(( $(to_decimal {hh}) * 3600 + $(to_decimal ${mm}) * 60 + $(to_decimal ${ss}) ))
     padded_seconds=$(printf "%05d" "${seconds}")
     echo "${padded_seconds}"
 }
@@ -55,8 +55,7 @@ common_predet() {
     rCDUMP=${rCDUMP:-${RUN}}
 
     ENSMEM=${ENSMEM:-000}
-    local _ensmem="10#${ENSMEM}"
-    MEMBER=$((${_ensmem/10#-/-10#})) # -1: control, 0: ensemble mean, >0: ensemble member $MEMBER
+    MEMBER=$(to_decimal ${ENSMEM}) # -1: control, 0: ensemble mean, >0: ensemble member $MEMBER
 
     # Define significant cycles
     half_window=$((assim_freq / 2))

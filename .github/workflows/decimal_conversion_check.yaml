@@ -1,0 +1,35 @@
+name: Check for Manual Decimal Conversions
+# Report pull requests that introduce decimal conversions (e.g. 10#001) and point them to decimal.sh.
+#
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read  # for actions/checkout to fetch code
+
+jobs:
+  check_decimal_conversions:
+    runs-on: ubuntu-22.04
+    name: Check for decimal conversions
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Check for decimal conversions
+        # Check for non-commented decimal conversions (i.e. lines not starting with ' *#') in all shell files.
+        run: |
+          set -euo pipefail
+          # Find all shell files in the repository and check for decimal conversions.
+          conversion_pattern="^[[:space:]]*([^#[:space:]].*)?\b[0-9]+#(\$\{[^}]+\}|[a-zA-Z0-9_$]+)"
+          # Get the list of decimal conversions in the codebase.
+          decimal_conversions=$(grep -rE "$conversion_pattern" --exclude-dir={.git,.github} --include=\*.{sh,bash} . || true)
+
+          # Note on the conversion pattern
+          #    Skips any line that starts with a comment, including those with leading whitespace.
+          #    The pattern then looks for lines that contain a decimal conversion of a variable, e.g.
+          #    10#${var} or 10#$var.

@@ -2,7 +2,7 @@
 set -x
 
 if [[ "${ENSMEM:--1}" =~ ^[0-9]+$ ]]; then
-    memdir=$(printf "mem%03d" $((10#${ENSMEM})))
+    memdir=$(printf "mem%03d" $(($(to_decimal ${ENSMEM}))))
     export DATAjob="${DATAROOT}/${RUN}efcs${ENSMEM}.${PDY:-}${cyc}"
     export DATA="${DATAjob}/${jobid}"
 else
@@ -32,7 +32,7 @@ export PYTHONPATH
 
 # Construct COM variables
 if [[ "${ENSMEM:--1}" =~ ^[0-9]+$ ]]; then
-    memdir=$(printf "mem%03d" $((10#${ENSMEM})))
+    memdir=$(printf "mem%03d" $(($(to_decimal ${ENSMEM}))))
     export COMIN="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}"
     export COMOUT="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}"
 else
