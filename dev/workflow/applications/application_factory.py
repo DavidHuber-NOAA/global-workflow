@@ -18,7 +18,6 @@ import pkgutil
 from applications.applications import AppConfig
 from importlib import import_module
 import inspect
-import sys
 import os
 
 # Initialize the application configuration factory
