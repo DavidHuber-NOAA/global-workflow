@@ -51,9 +51,9 @@ git checkout develop
 ```bash
 # Sanity check the exclude lists against the tracked files (Tier 0 only)
 python3 dev/hwd/check_lists.py
-#   tier 1: 1493 files excluded, 765 kept; 2 submodules excluded, 8 kept
-#   tier 1.5: 1578 files excluded, 680 kept; 2 submodules excluded, 8 kept
-#   tier 2: 1676 files excluded, 582 kept; 4 submodules excluded, 6 kept
+#   tier 1: 1493 files excluded, 786 kept; 2 submodules excluded, 8 kept
+#   tier 1.5: 1578 files excluded, 709 kept; 2 submodules excluded, 8 kept
+#   tier 2: 1676 files excluded, 611 kept; 4 submodules excluded, 6 kept
 
 # Print the JOSH filter (an ":exclude[...]" string built from dev/hwd/gcafs.tier1.list)
 FILTER="$(dev/hwd/make_filter.sh gcafs 1)"
