@@ -22,6 +22,7 @@ import os
 
 # Initialize the application configuration factory
 app_config_factory = Factory('AppConfig')
+# Write it to stderr as well
 
 # Get this file's path to dynamically import all application modules
 _applications_dir = os.path.join(os.path.dirname(__file__))
@@ -33,7 +34,6 @@ for loader, module_name, is_pkg in pkgutil.iter_modules([_applications_dir]):
     class_names = [name for name in dir(module)
                    if inspect.isclass(getattr(module, name)) and
                    issubclass(getattr(module, name), AppConfig) and
-                   getattr(module, name).__module__ == module.__name__ and
                    name != "AppConfig"]
     for class_name in class_names:
         app_class = getattr(module, class_name)

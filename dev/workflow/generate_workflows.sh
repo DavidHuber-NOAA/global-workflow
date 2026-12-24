@@ -30,6 +30,8 @@ function _usage() {
 
     -D Delete the RUNTESTS and DATAROOT directories if they already exist
 
+    -P Delete the DATAROOT directory if it exists, but NOT the RUNTESTS directory
+
     -Y /path/to/directory/with/YAMLs
        If this option is not specified, then the \${HOMEglobal}/dev/ci/cases/pr
        directory is used.
@@ -55,6 +57,11 @@ function _usage() {
        If this is not set, the default in
        \$HOMEglobal/dev/ci/platform/config.\$machine
        will be used.
+
+    -L List mode. Resolve the final, host-filtered list of case names
+       (honoring -y/-G/-E/-S/-C) and print it to stdout, without building,
+       linking, or creating any experiments. RUNTESTS is not required
+       when this option is used.
 
     -I "/path/to/base_ic"  Override BASE_IC for all cases.
        If this is not set, BASE_IC is read from the hosts YAML
@@ -106,6 +113,7 @@ _run_all_sfs=false
 _run_all_gcafs=false
 _hpc_account=""
 _set_account=false
+_list_only=false
 _base_ic=""
 _set_base_ic=false
 _update_cron=false
@@ -118,7 +126,8 @@ _verbose_flag="--"
 _debug="false"
 _cwd=$(pwd)
 _runtests="${RUNTESTS:-${_runtests:-}}"
-_auto_del=false
+_auto_del_tests=false
+_auto_del_data=false
 _nonflag_option_count=0
 _use_scron=false
 declare -a _scron_sh_files=()
@@ -148,7 +157,8 @@ function _parse_option() {
             ;;
         b) _build=true ;;
         B) _build=true && _compute_build=true ;;
-        D) _auto_del=true ;;
+        D) _auto_del_tests=true && _auto_del_data=true ;;
+        P) _auto_del_data=true ;;
         u) _update_submods=true ;;
 
         # Test/case selection
@@ -172,6 +182,7 @@ function _parse_option() {
 
         # HPC account and usage
         A) _set_account=true && _hpc_account="${OPTARG}" ;;
+        L) _list_only=true ;;
         h) _usage && exit 0 ;;
 
         :)
@@ -189,7 +200,7 @@ function _parse_option() {
 
 function _parse_args() {
     while [[ $# -gt 0 && "$1" != "--" ]]; do
-        while getopts ":H:bBDuy:Y:GESCA:I:ce:t:vVdh" option; do
+        while getopts ":H:bBDPuy:Y:GESCA:I:ce:t:vVdhL" option; do
             _parse_option
         done
 
@@ -269,7 +280,7 @@ function delete_dir() {
 # Validate Required Inputs
 # --------------------------------------------------------------------------- #
 
-if [[ -z "${_runtests}" ]]; then
+if [[ "${_list_only}" == "false" && -z "${_runtests}" ]]; then
     echo "Missing run directory (RUNTESTS) argument/environment variable."
     sleep 2
     _usage
@@ -285,27 +296,29 @@ fi
 # Prepare RUNTESTS Directory
 # --------------------------------------------------------------------------- #
 
-# Create the RUNTESTS directory
-# Start by getting the full path
-_runtests="$(realpath "${_runtests}")"
-if [[ "${_verbose}" == "true" ]]; then
-    printf "Creating RUNTESTS in %s\n\n" "${_runtests}"
-fi
-if [[ ! -d "${_runtests}" ]]; then
-    set +e
-    if ! mkdir -p "${_runtests}" "${_verbose_flag}"; then
-        echo "Unable to create RUNTESTS directory: ${_runtests}"
-        echo "Rerun with -h for usage examples."
-        exit 4
+if [[ "${_list_only}" == "false" ]]; then
+    # Create the RUNTESTS directory
+    # Start by getting the full path
+    _runtests="$(realpath "${_runtests}")"
+    if [[ "${_verbose}" == "true" ]]; then
+        printf "Creating RUNTESTS in %s\n\n" "${_runtests}"
     fi
-    set -e
-else
-    echo "The RUNTESTS directory ${_runtests} already exists."
-    if [[ "${_auto_del}" == "true" ]]; then
-        echo "Removing."
-        rm -rf "${_runtests}"
+    if [[ ! -d "${_runtests}" ]]; then
+        set +e
+        if ! mkdir -p "${_runtests}" "${_verbose_flag}"; then
+            echo "Unable to create RUNTESTS directory: ${_runtests}"
+            echo "Rerun with -h for usage examples."
+            exit 4
+        fi
+        set -e
     else
-        delete_dir "${_runtests}"
+        echo "The RUNTESTS directory ${_runtests} already exists."
+        if [[ "${_auto_del_tests}" == "true" ]]; then
+            echo "Removing."
+            rm -rf "${_runtests}"
+        elif [[ "${_auto_del_data}" != "true" ]]; then
+            delete_dir "${_runtests}"
+        fi
     fi
 fi
 
@@ -394,10 +407,12 @@ function select_all_yamls() {
         done
 
         if [[ ${_yaml_count} -eq 0 ]]; then
-            read -r -d '' _message << EOM
-            "No YAMLs or ${_net^^} were found in the directory (${_yaml_dir})!"
-            "Please check the directory/YAMLs and try again"
-EOM
+            _message=$(
+                cat << EOF
+                "No YAMLs with net=${_net} were found in the directory (${_yaml_dir})!"
+                "Please check the directory/YAMLs and try again"
+EOF
+            )
             echo "${_message}"
             if [[ "${_set_email}" == true ]]; then
                 send_email "${_message}"
@@ -473,13 +488,14 @@ if [[ "${_update_submods}" == "true" ]]; then
         ${_git_cmd}
     else
         if ! ${_git_cmd} 2> stderr 1> stdout; then
-            cat stdout stderr
-            read -r -d '' _message << EOM
-The git command (${_git_cmd}) failed with a non-zero status
-Messages from git:
+            git_error_message=$(cat stdout stderr)
+            _message=$(
+                cat << EOM
+                "The git command (${_git_cmd}) failed with a non-zero status"
+                "Messages from git:"
+                "${git_error_message}"
 EOM
-            _newline=$'\n'
-            _message="${_message}${_newline}$(cat stdout stderr)"
+            )
             if [[ "${_set_email}" == true ]]; then
                 send_email "${_message}"
             fi
@@ -495,92 +511,106 @@ fi
 # Load Workflow Environment
 # --------------------------------------------------------------------------- #
 
-# Loading modules sometimes raises unassigned errors, so disable checks
-set +u
-if [[ "${_verbose}" == "true" ]]; then
-    printf "Loading modules\n\n"
+if [[ "${_list_only}" == "true" ]]; then
+    # List mode only needs to know which machine we're on; avoid the cost of
+    # loading the full module environment via gw_setup.sh.
+    set +u
+    # shellcheck disable=SC1091
+    source "${HOMEglobal}/ush/detect_machine.sh"
+    set -u
+    machine=${MACHINE_ID}
+else
+    # Loading modules sometimes raises unassigned errors, so disable checks
+    set +u
+    if [[ "${_verbose}" == "true" ]]; then
+        printf "Loading modules\n\n"
+    fi
+    if [[ "${_debug}" == "true" ]]; then
+        set +x
+    fi
+    if ! source "${HOMEglobal}/dev/ush/gw_setup.sh" >&stdout; then
+        cat stdout
+        echo "Failed to source ${HOMEglobal}/dev/ush/gw_setup.sh!"
+        exit 7
+    fi
+    if [[ "${_verbose}" == "true" ]]; then
+        cat stdout
+    fi
+    rm -f stdout
+    if [[ "${_debug}" == "true" ]]; then
+        set -x
+    fi
+    set -u
+    machine=${MACHINE_ID}
 fi
-if [[ "${_debug}" == "true" ]]; then
-    set +x
-fi
-if ! source "${HOMEglobal}/dev/ush/gw_setup.sh" >&stdout; then
-    cat stdout
-    echo "Failed to source ${HOMEglobal}/dev/ush/gw_setup.sh!"
-    exit 7
-fi
-if [[ "${_verbose}" == "true" ]]; then
-    cat stdout
-fi
-rm -f stdout
-if [[ "${_debug}" == "true" ]]; then
-    set -x
-fi
-set -u
-machine=${MACHINE_ID}
 
 # If _yaml_dir is not set, set it to $HOMEglobal/dev/ci/cases/pr
 if [[ -z ${_yaml_dir} ]]; then
     _yaml_dir="${HOMEglobal}/dev/ci/cases/pr"
 fi
 
-# --------------------------------------------------------------------------- #
-# Resolve HPC Account
-# --------------------------------------------------------------------------- #
+if [[ "${_list_only}" == "false" ]]; then
 
-# Update the account: -A flag > existing env var > platform config default
-if [[ "${_set_account}" == true ]]; then
-    export HPC_ACCOUNT="${_hpc_account}"
-    if [[ "${_verbose}" == true ]]; then
-        printf "Setting HPC account to %s\n\n" "${HPC_ACCOUNT}"
-    fi
-elif [[ -z "${HPC_ACCOUNT:-}" ]]; then
-    platform_config="${HOMEglobal}/dev/ci/platforms/config.${machine}"
-    if [[ -f "${platform_config}" ]]; then
-        _platform_account=$(sed -n "s/^export HPC_ACCOUNT=\${HPC_ACCOUNT:-\([^}]*\)}.*/\1/p" "${platform_config}")
-        export HPC_ACCOUNT="${_platform_account}"
+    # --------------------------------------------------------------------------- #
+    # Resolve HPC Account
+    # --------------------------------------------------------------------------- #
+
+    # Update the account: -A flag > existing env var > platform config default
+    if [[ "${_set_account}" == true ]]; then
+        export HPC_ACCOUNT="${_hpc_account}"
         if [[ "${_verbose}" == true ]]; then
-            printf "Setting HPC account to %s from platform config\n\n" "${HPC_ACCOUNT}"
+            printf "Setting HPC account to %s\n\n" "${HPC_ACCOUNT}"
         fi
-    else
-        echo "ERROR Unknown HPC account! Please use the -A option to specify."
-        exit 11
-    fi
-fi
-
-# --------------------------------------------------------------------------- #
-# Build and Link Workflow
-# --------------------------------------------------------------------------- #
-
-# Build the system if requested
-if [[ "${_build}" == "true" ]]; then
-    printf "Building via build_all.sh %s\n\n" "${_build_flags}"
-    # Let the output of build_all.sh go to stdout regardless of verbose options
-    if [[ "${_compute_build}" == true ]]; then
-        if [[ -z "${HPC_ACCOUNT:-}" ]]; then
-            echo "ERROR Unknown HPC account!  Please use the -A option to specify."
+    elif [[ -z "${HPC_ACCOUNT:-}" ]]; then
+        platform_config="${HOMEglobal}/dev/ci/platforms/config.${machine}"
+        if [[ -f "${platform_config}" ]]; then
+            _platform_account=$(sed -n "s/^export HPC_ACCOUNT=\${HPC_ACCOUNT:-\([^}]*\)}.*/\1/p" "${platform_config}")
+            export HPC_ACCOUNT="${_platform_account}"
+            if [[ "${_verbose}" == true ]]; then
+                printf "Setting HPC account to %s from platform config\n\n" "${HPC_ACCOUNT}"
+            fi
+        else
+            echo "ERROR Unknown HPC account! Please use the -A option to specify."
             exit 11
         fi
-        _compute_build_flag="-c -A ${HPC_ACCOUNT}"
     fi
-    #shellcheck disable=SC2086,SC2248
-    ${HOMEglobal}/sorc/build_all.sh ${_compute_build_flag:-} ${_verbose_flag} ${_build_flags}
-fi
 
-# Link the workflow silently unless there's an error
-if [[ "${_verbose}" == true ]]; then
-    printf "Linking the workflow\n\n"
-fi
-if ! "${HOMEglobal}/sorc/link_workflow.sh" >&stdout; then
-    cat stdout
-    echo "link_workflow.sh failed!"
-    if [[ "${_set_email}" == true ]]; then
-        _stdout=$(cat stdout)
-        send_email "link_workflow.sh failed with the message"$'\n'"${_stdout}"
+    # --------------------------------------------------------------------------- #
+    # Build and Link Workflow
+    # --------------------------------------------------------------------------- #
+
+    # Build the system if requested
+    if [[ "${_build}" == "true" ]]; then
+        printf "Building via build_all.sh %s\n\n" "${_build_flags}"
+        # Let the output of build_all.sh go to stdout regardless of verbose options
+        if [[ "${_compute_build}" == true ]]; then
+            if [[ -z "${HPC_ACCOUNT:-}" ]]; then
+                echo "ERROR Unknown HPC account!  Please use the -A option to specify."
+                exit 11
+            fi
+            _compute_build_flag="-c -A ${HPC_ACCOUNT}"
+        fi
+        #shellcheck disable=SC2086,SC2248
+        ${HOMEglobal}/sorc/build_all.sh ${_compute_build_flag:-} ${_verbose_flag} ${_build_flags}
+    fi
+
+    # Link the workflow silently unless there's an error
+    if [[ "${_verbose}" == true ]]; then
+        printf "Linking the workflow\n\n"
+    fi
+    if ! "${HOMEglobal}/sorc/link_workflow.sh" >&stdout; then
+        cat stdout
+        echo "link_workflow.sh failed!"
+        if [[ "${_set_email}" == true ]]; then
+            _stdout=$(cat stdout)
+            send_email "link_workflow.sh failed with the message"$'\n'"${_stdout}"
+        fi
+        rm -f stdout
+        exit 9
     fi
     rm -f stdout
-    exit 9
+
 fi
-rm -f stdout
 
 # --------------------------------------------------------------------------- #
 # Validate YAML Inputs For This Host
@@ -597,10 +627,12 @@ for i in "${!_yaml_list[@]}"; do
         echo "The YAML file ${_yaml_file} does not exist!"
         echo "Please check the input yaml list and directory."
         if [[ "${_set_email}" == true ]]; then
-            read -r -d '' _message << EOM
-         generate_workflows.sh failed to find one of the specified YAMLs (${_yaml_file})
-         in the specified YAML directory (${_yaml_dir}).
+            _message=$(
+                cat << EOM
+                "generate_workflows.sh failed to find one of the specified YAMLs (${_yaml_file})"
+                "in the specified YAML directory (${_yaml_dir})."
 EOM
+            )
             send_email "${_message}"
         fi
         exit 10
@@ -625,6 +657,15 @@ EOM
     done
 done
 
+# In list mode, print the final host-filtered case list and exit before doing
+# anything else (BASE_IC override, experiment creation, cron/scron setup).
+if [[ "${_list_only}" == "true" ]]; then
+    for _case in "${_yaml_list[@]}"; do
+        echo "${_case}"
+    done
+    exit 0
+fi
+
 # --------------------------------------------------------------------------- #
 # Apply BASE_IC Override
 # --------------------------------------------------------------------------- #
@@ -642,7 +683,9 @@ fi
 # --------------------------------------------------------------------------- #
 
 # Create the experiments
-rm -f "tests.cron" "${_verbose_flag}"
+# Use a random cron file nameto avoid collisions when running in parallel
+master_cron_file=$(uuidgen)
+rm -f "${master_cron_file}" "${_verbose_flag}"
 echo "Running create_experiment.py for ${#_yaml_list[@]} cases"
 
 if [[ "${_verbose}" == true ]]; then
@@ -659,8 +702,12 @@ for _case in "${_yaml_list[@]}"; do
     else
         if ! pslot=${_pslot} RUNTESTS=${_runtests} ${_create_exp_cmd} 2> stderr 1> stdout; then
             _output=$(cat stdout stderr)
-            _message="The create_experiment command (${_create_exp_cmd}) failed with a non-zero status.  Output:"
-            _message="${_message}"$'\n'"${_output}"
+            _message=$(
+                cat << EOF
+                "The create_experiment command (${_create_exp_cmd}) failed with a non-zero status.  Output:"
+                "${_output}"
+EOF
+            )
             if [[ "${_set_email}" == true ]]; then
                 send_email "${_message}"
             fi
@@ -678,7 +725,7 @@ for _case in "${_yaml_list[@]}"; do
     )"
     if [[ -d "${_dataroot}" ]]; then
         echo "WARNING DATAROOT already exists for ${_pslot} in ${_dataroot}"
-        if [[ "${_auto_del}" == "true" ]]; then
+        if [[ "${_auto_del_data}" == "true" ]]; then
             echo "Deleting."
             rm -rf "${_dataroot}"
         else
@@ -711,7 +758,7 @@ for _case in "${_yaml_list[@]}"; do
         # will call them all sequentially to reduce simultaneous rocoto instances.
         _scron_sh_files+=("${scron_sh_file}")
     else
-        grep "${_pslot}" "${_runtests}/EXPDIR/${_pslot}/${_pslot}.crontab" >> tests.cron
+        grep "${_pslot}" "${_runtests}/EXPDIR/${_pslot}/${_pslot}.crontab" >> "${master_cron_file}"
     fi
 done
 echo
@@ -773,24 +820,24 @@ if [[ "${_use_scron}" == true && ${#_scron_sh_files[@]} -gt 0 ]]; then
         echo "*/5 * * * * ${_master_script}"
         echo "#################################################################"
         echo
-    } >> tests.cron
+    } >> "${master_cron_file}"
 fi
 
 # --------------------------------------------------------------------------- #
 # Configure Mail Behavior
 # --------------------------------------------------------------------------- #
 
-# Add MAILTO to tests.cron for regular crontab
+# Add MAILTO to ${master_cron_file} for regular crontab
 if [[ "${_use_scron}" == false ]]; then
     if [[ "${_set_email}" == "true" ]]; then
         # Use email from -e flag
-        sed -i "1i MAILTO=\"${_email}\"" tests.cron
+        sed -i "1i MAILTO=\"${_email}\"" "${master_cron_file}"
     elif [[ -n "${REPLYTO:-}" ]]; then
         # Use REPLYTO environment variable
-        sed -i "1i MAILTO=\"${REPLYTO}\"" tests.cron
+        sed -i "1i MAILTO=\"${REPLYTO}\"" "${master_cron_file}"
     else
         # Use empty MAILTO
-        sed -i "1i MAILTO=\"\"" tests.cron
+        sed -i "1i MAILTO=\"\"" "${master_cron_file}"
     fi
 fi
 
@@ -818,9 +865,9 @@ if [[ "${_update_cron}" == "true" ]]; then
     # Save existing MAILTO before removing it
     existing_mailto=$(grep "^MAILTO=" existing.cron 2> /dev/null | head -1 || echo "")
 
-    # Remove ALL MAILTO lines from existing.cron and tests.cron to prevent duplicates
+    # Remove ALL MAILTO lines from existing.cron and ${master_cron_file} to prevent duplicates
     sed -i '/^MAILTO=/d' existing.cron 2> /dev/null || true
-    sed -i '/^MAILTO=/d' tests.cron 2> /dev/null || true
+    sed -i '/^MAILTO=/d' "${master_cron_file}" 2> /dev/null || true
 
     if [[ "${_set_email}" == "true" ]]; then
         # For scrontab, REPLYTO is already exported earlier; for crontab, set MAILTO
@@ -854,7 +901,7 @@ if [[ "${_update_cron}" == "true" ]]; then
         fi
     fi
 
-    cat existing.cron tests.cron >> final.cron
+    cat existing.cron "${master_cron_file}" >> final.cron
 
     if [[ "${_verbose}" == "true" ]]; then
         echo "Setting crontab to:"
@@ -866,13 +913,25 @@ if [[ "${_update_cron}" == "true" ]]; then
     ${_crontab_cmd} final.cron
 else
     mail_warning
-    _message="Add the following to your crontab or scrontab to start running:"
-    _cron_tests=$(cat tests.cron)
-    _message="${_message}"$'\n'"${_cron_tests}"
-    echo "${_message}"
+    _cron_tests=$(cat "${master_cron_file}")
+    _message=$(
+        cat << EOF
+        "Add the following to your crontab or scrontab to start running:"
+        "${_cron_tests}"
+EOF
+    )
     echo
     if [[ "${_set_email}" == true ]]; then
-        final_message="${final_message:-}"$'\n'"${_message}"
+        final_message=$(
+            cat << EOF
+            "${final_message:-}"
+            "${_message}"
+EOF
+        )
+        echo "${_message}"
+        send_email "${final_message}"
+    else
+        echo "${_message}"
     fi
 fi
 
@@ -882,11 +941,16 @@ fi
 
 # Cleanup
 if [[ "${_debug}" == "false" ]]; then
-    rm -f final.cron existing.cron tests.cron "${_verbose_flag}"
+    rm -f final.cron existing.cron "${master_cron_file}" "${_verbose_flag}"
 fi
 
 echo "Success!!"
 if [[ "${_set_email}" == true && "${_debug}" == "true" ]]; then
-    final_message=$'Success!\n'"${final_message:-}"
+    final_message=$(
+        cat << EOF
+        "Success!"
+        "${final_message:-}"
+EOF
+    )
     _subject="generate_workflow.sh completed successfully" send_email "${final_message}"
 fi

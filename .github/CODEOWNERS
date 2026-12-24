@@ -7,8 +7,8 @@
 
 # Specific directory owners
 # dev/
-dev/ci/ @TerrenceMcGuinness-NOAA @DavidHuber-NOAA
-dev/ctests/ @TerrenceMcGuinness-NOAA @DavidHuber-NOAA
+dev/ci/ @TravisElless-NOAA @DavidHuber-NOAA
+dev/ctests/ @TravisElless-NOAA @DavidHuber-NOAA
 dev/ecf/ @TravisElless-NOAA @DavidHuber-NOAA
 dev/ci/cases/sfsv1 @NeilBarton-NOAA @YangxingZheng-NOAA @XiaqiongZhou-NOAA
 parm/diag @YangxingZheng-NOAA @XiaqiongZhou-NOAA
@@ -160,9 +160,14 @@ ush/calcanl_gfs.py @CoryMartin-NOAA
 ush/calcinc_gfs.py @CoryMartin-NOAA
 ush/create_gs_info.sh @jswhit2 @DavidHuber-NOAA
 ush/extractvars_tools.sh @EricSinsky-NOAA
-ush/forecast_det.sh @DavidHuber-NOAA
-ush/forecast_postdet.sh @DavidHuber-NOAA
-ush/forecast_predet.sh @DavidHuber-NOAA
+ush/forecast_catchem.sh @DavidHuber-NOAA @bbakernoaa
+ush/forecast_cice6.sh @DavidHuber-NOAA @dpsarmie
+ush/forecast_cmeps.sh @DavidHuber-NOAA @dpsarmie
+ush/forecast_common.sh @DavidHuber-NOAA @TravisElless-NOAA
+ush/forecast_fv3.sh @DavidHuber-NOAA @dpsarmie
+ush/forecast_gocart.sh @DavidHuber-NOAA @bbakernoaa
+ush/forecast_mom6.sh @DavidHuber-NOAA @JessicaMeixner-NOAA
+ush/forecast_ww3.sh @DavidHuber-NOAA @JessicaMeixner-NOAA
 ush/gaussian_sfcanl.sh @BrianCurtis-NOAA
 ush/getdump.sh @DavidHuber-NOAA @TravisElless-NOAA
 ush/getges.sh @DavidHuber-NOAA @TravisElless-NOAA
@@ -282,5 +287,5 @@ versions/build.aws-ec2.ver @WalterKolczynski-NOAA @weihuang-jedi
 versions/run.aws-ec2.ver @WalterKolczynski-NOAA @weihuang-jedi
 
 # Workflows
-.github/workflows @DavidHuber-NOAA @TravisElless-NOAA @TerrenceMcGuinness-NOAA
-.github/scripts @DavidHuber-NOAA @TravisElless-NOAA @TerrenceMcGuinness-NOAA
+.github/workflows @DavidHuber-NOAA @TravisElless-NOAA
+.github/scripts @DavidHuber-NOAA @TravisElless-NOAA
