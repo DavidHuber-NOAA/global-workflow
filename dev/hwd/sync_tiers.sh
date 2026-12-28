@@ -51,8 +51,7 @@ while getopts ":b:o:nhdf" opt; do
     esac
 done
 shift $((OPTIND - 1))
-if [[ $# -lt 4 || $# -gt 5 h
-]; then
+if [[ $# -lt 4 || $# -gt 5 ]]; then
     usage
 fi
 
