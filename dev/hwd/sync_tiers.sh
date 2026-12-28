@@ -9,8 +9,8 @@
 #   FROM_TIER      tier the changes were made in: 1, 1.5 or 2
 #   TO_TIER        tier of this repository, lower than FROM_TIER (0, 1 or 1.5)
 #   SOURCE         path or URL of the FROM_TIER repository
-#   SOURCE_BRANCH  branch of SOURCE holding the changes (default: develop)
-#   -b             branch of this repository the changes are based on (default: develop)
+#   SOURCE_BRANCH  branch of SOURCE holding the changes (default: current branch)
+#   -b             branch of this repository the changes are to be applied to (default: current branch)
 #   -o             name of the branch to create with the changes (default: hwd/SYSTEM-tierFROM-TIMESTAMP)
 #   -n             only check; do not create the branch
 #
@@ -33,7 +33,7 @@ die() {
     exit 1
 }
 
-target_branch="develop"
+target_branch=""
 new_branch=""
 check_only="NO"
 while getopts ":b:o:nh" opt; do
@@ -75,6 +75,10 @@ set_rank "${to_tier}"
 to_rank="${rank}"
 [[ "${from_rank}" -gt "${to_rank}" ]] || die "FROM_TIER (${from_tier}) must be a higher tier than TO_TIER (${to_tier})"
 [[ "${from_rank}" -gt 0 ]] || die "Tier 0 has no filter to reverse"
+
+# Check if the target branch was supplied. If not
+if [[ -z "${target_branch}" ]]; then
+    target_branch=
 
 git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null || die "Branch '${target_branch}' does not exist here"
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "Working tree has uncommitted changes"
