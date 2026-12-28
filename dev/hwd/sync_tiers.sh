@@ -14,6 +14,7 @@
 #   -o             name of the branch to create with the changes (default: hwd/SYSTEM-tierFROM-TIMESTAMP)
 #   -n             only check; do not create the branch
 #   -f             force the creation of the new branch even if it already exists
+#   -d             run in debug mode
 #
 # The FROM_TIER view of -b is compared with SOURCE_BRANCH, and the commits SOURCE_BRANCH has on top of
 # it are re-applied (reverse filter) onto -b as a new branch. -b itself is never modified; review the new
@@ -25,7 +26,7 @@
 set -eu
 
 usage() {
-    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+dd    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
 }
 
@@ -38,17 +39,21 @@ target_branch=""
 new_branch=""
 check_only="NO"
 force_create="NO"
-while getopts ":b:o:nh" opt; do
+debug="NO"
+while getopts ":b:o:nhdf" opt; do
     case "${opt}" in
         b) target_branch="${OPTARG}" ;;
         o) new_branch="${OPTARG}" ;;
         n) check_only="YES" ;;
         f) force_create="YES" ;;
+        d) debug="YES" ;;
         *) usage ;;
     esac
 done
 shift $((OPTIND - 1))
-[[ $# -ge 4 && $# -le 5 ]] || usage
+if [[ $# -lt 4 || $# -gt 5 ]]; then
+    usage
+fi
 
 system="$1"
 from_tier="$2"
@@ -84,7 +89,8 @@ if [[ -z "${target_branch}" ]]; then
     target_branch="$(git rev-parse --abbrev-ref HEAD)"
 fi
 
-if ! git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null; then
+git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null
+if [[ $? -ne 0 ]]; then
     die "Branch '${target_branch}' does not exist here"
 fi
 
@@ -98,7 +104,8 @@ fi
 
 # If this is not a dry run, check that the new branch doesn't exist already
 if [[ "${check_only}" == "NO" ]]; then
-    if git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null; then
+    git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null
+    if [[ $? -eq 0 ]]; then
         if [[ "${force_create}" != "YES" ]]; then
            die "Branch '${new_branch}' already exists"
         else
@@ -197,8 +204,10 @@ if [[ "${merge_base}" != "${base_tip}" ]]; then
 fi
 
 git branch -q "${work_branch}" "${start_commit}"
-josh-filter --reverse --update "${reverse_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null ||
+josh-filter --reverse --update "${reverse_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null
+if [[ $? -ne 0 ]]; then
     die "josh-filter could not reverse-apply the changes"
+fi
 
 # Round trip: projecting the result must give back exactly what the tier repository has
 josh-filter --update "${check_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null
