@@ -26,7 +26,7 @@
 set -eu
 
 usage() {
-dd    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
 }
 
@@ -51,8 +51,13 @@ while getopts ":b:o:nhdf" opt; do
     esac
 done
 shift $((OPTIND - 1))
-if [[ $# -lt 4 || $# -gt 5 ]]; then
+if [[ $# -lt 4 || $# -gt 5 h
+]; then
     usage
+fi
+
+if [[ "${debug}" == "YES" ]]; then
+    set -x
 fi
 
 system="$1"
