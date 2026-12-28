@@ -138,10 +138,13 @@ if [[ "${base_tip}" == "${incoming_tip}" ]]; then
     echo "Nothing to do: ${source_branch} has no changes relative to ${target_branch}."
     exit 0
 fi
+
 merge_base="$(git merge-base "${base_ref}" "${incoming_ref}" || true)"
 if [[ -z "${merge_base}" ]]; then
     die "${source_branch} shares no history with ${target_branch} as seen from tier ${from_tier}. \
 Was the tier ${from_tier} repository created from this repository with the same filter?"
+fi
+
 if [[ "${merge_base}" != "${base_tip}" ]]; then
     echo "NOTE: ${target_branch} has changes since ${source_repo} was created; the new branch is based on the older commit and needs a merge."
 fi
