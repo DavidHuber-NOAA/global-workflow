@@ -2,8 +2,9 @@
 
 This directory holds [JOSH](https://josh-project.github.io/josh/) (Just One Single History) filter
 lists used to produce reduced views of the global workflow for a single forecasting system at a given
-tier. The tier definitions and the documentation layout that supports them are described in
-`docs/source/hwd.rst`.
+tier. For now, only a GCAFS tier 1 list is supported as a prototype. Lists for GCAFS tier 1.5 and
+tier 2 are also available, but should be considered experimental. The tier definitions and the
+documentation layout that supports them are described in `docs/source/hwd.rst`.
 
 | Tier | View | Lists applied (cumulative) |
 |------|------|----------------------------|
@@ -12,7 +13,16 @@ tier. The tier definitions and the documentation layout that supports them are d
 | 1.5  | System without production code, still cycled (GFS and GCAFS only) | + `<system>.tier1p5.list` |
 | 2    | System forecast-only (no data assimilation, no production code) | + `<system>.tier2.list` |
 
-Only the GCAFS lists exist so far (prototype).
+## Lists
+These lists are simple text files that contain one file, directory, or pattern to exclude per line.
+Tools are provided to generate the actual JOSH filter and perform the filtering and round-trip
+(de-filtering) operations. These are described briefly here and in more detail in `docs/source/hwd.rst`.
+
+### List syntax
+- `#` starts a comment
+- Directories are written without a trailing slash
+- Globs are allowed (e.g. `dev/jobs/JGLOBAL_MARINE_*`)
+- Paths should be relative to the root of the workflow
 
 ## Usage
 
@@ -28,49 +38,22 @@ cd dev/hwd
 josh-filter "$(./make_filter.sh gcafs 2)" HEAD
 ```
 
-The lists are plain text: one repository-relative path per line, `#` starts a comment. Directories
-are written without a trailing slash; `make_filter.sh` adds it. Trailing-`*` globs (e.g.
-`dev/jobs/JGLOBAL_MARINE_*`) are used where a pattern matches only files that belong in the same
-list. When editing, keep globs narrow: a glob must never match a file that a lower tier still needs.
-
-## Dynamic system registration
-
-Python code no longer imports every system explicitly, so a system's modules can be removed by listing them:
-
-* `dev/workflow/applications/application_factory.py`, `dev/workflow/rocoto/{rocoto_xml_factory,tasks_factory}.py`
-  and `dev/workflow/ecflowgw/ecflow_suite_factory.py` discover the modules in their package and register the
-  classes defined there (`<System>[Cycled|ForecastOnly]AppConfig`, `...RocotoXML`, `...Tasks`, `...EcFlowSuite`).
-  Only classes defined in the scanned module are registered, so imported base classes are never registered.
-* `ush/python/pygfs/__init__.py` imports task classes lazily on first access.
-* `dev/workflow/setup_workflow.py` imports the ecFlow factory only when `ecflow` is requested, so
-  `dev/workflow/ecflowgw` can be removed at Tier 1.5.
-* `sorc/link_workflow.sh` only links `jcb` when `sorc/gdas.cd` exists, so Tier 2 trees link cleanly.
-
-To add a system: add its `applications/<sys>*.py`, `rocoto/<sys>_tasks.py`, `rocoto/<sys>*_xml.py` (and optionally
-`ecflowgw/<sys>*_ecflow.py`) following the naming convention above; no other Python file needs editing.
-Module file names must end in `tasks` / contain `xml` / end in `ecflow` to be scanned.
-
-`dev/workflow/setup_expt.py` still builds its sub-parsers for all systems explicitly; in a filtered tree the
-parsers of removed systems remain but fail when used because their config directories are gone.
-`dev/workflow/workflow_suite.py` is a shared base class of the Rocoto and ecFlow generators and is kept at every tier.
-
-## Verified with josh-filter
-
-The filters were run with `josh-filter` (`cargo install josh-cli --locked`; the plain `josh-cli` install fails on
-a yanked dependency). `josh-filter --single --update refs/josh/t2 "$(dev/hwd/make_filter.sh gcafs 2)" HEAD`
-gives 758 / 673 / 577 files at Tiers 1 / 1.5 / 2 (`--single` is needed in shallow clones).
-Submodules are gitlinks: JOSH only excludes them when the path has no trailing slash, which `make_filter.sh` handles.
-
 ## Pushing changes to a lower tier (round trip)
 
 Work done in a filtered repository can be brought back with `sync_tiers.sh`, which uses `josh-filter --reverse`.
-Run it from a checkout of the *lower tier* repository (for example the full repository for Tier 0):
+
+For example, assume you have a tier 1 repository and have made changes to it. The location is `~/gcafs-tier1`
+and the branch being retrieved is `feature/new_feature`.
+You want to push those changes back to the tier 0 repository, which is located at `~/global-workflow`.
+To do so, use sync_tiers.sh to create the new branch (note this applies the change to the current working branch):
 
 ```bash
-cd gw-work                                   # the lower-tier repository, develop checked out
-dev/hwd/sync_tiers.sh gcafs 2 0 ../gcafs-tier2 develop            # tier 2 -> tier 0
-dev/hwd/sync_tiers.sh -o hwd/from-t2 gcafs 2 1.5 ../gcafs-tier2   # tier 2 -> tier 1.5, named branch
-dev/hwd/sync_tiers.sh -n gcafs 2 0 ../gcafs-tier2                 # check only
+# Go to the full, tier-0 repository
+cd ~/global-workflow
+# Check that the change can be brought in cleanly
+./dev/hwd/sync_tiers.sh -n gcafs 1 0 ../gcafs-tier1 feature/new_feature
+# Bring in the change and create the new branch, `feature/new_gcafs_feature`
+./dev/hwd/sync_tiers.sh -o feature/new_gcafs_feature gcafs 1 0 ../gcafs-tier1 feature/new_feature
 ```
 
 Arguments are `SYSTEM FROM_TIER TO_TIER SOURCE [SOURCE_BRANCH]`. The tool fetches the branch, projects the local
