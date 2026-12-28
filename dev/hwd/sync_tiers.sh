@@ -64,7 +64,14 @@ system="$1"
 from_tier="$2"
 to_tier="$3"
 source_repo="$4"
-source_branch="${5:-develop}"
+source_branch="${5:-}"
+
+if [[ -z "${source_branch}" ]]; then
+    source_branch="$(cd "${source_repo}" && git rev-parse --abbrev-ref HEAD)" || true
+    if [[ $? -ne 0 || -z "${source_branch}" ]]; then
+        die "Failed to determine the current branch of the source repository"
+    fi
+fi
 
 hwd_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 top_dir="$(git -C "${hwd_dir}" rev-parse --show-toplevel)"
