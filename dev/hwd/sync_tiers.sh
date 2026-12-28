@@ -79,22 +79,13 @@ cd "${top_dir}"
 
 command -v josh-filter > /dev/null || die "josh-filter not found (cargo install josh-cli --locked)"
 
-# Sets "rank" to the position of tier $1 in the hierarchy
-set_rank() {
-    case "$1" in
-        0) rank=0 ;;
-        1) rank=1 ;;
-        2) rank=2 ;;
-        3) rank=3 ;;
-        *) die "Unknown tier '$1' (use 0, 1, 2 or 3)" ;;
-    esac
-}
-set_rank "${from_tier}"
-from_rank="${rank}"
-set_rank "${to_tier}"
-to_rank="${rank}"
-[[ "${from_rank}" -gt "${to_rank}" ]] || die "FROM_TIER (${from_tier}) must be a higher tier than TO_TIER (${to_tier})"
-[[ "${from_rank}" -gt 0 ]] || die "Tier 0 has no filter to reverse"
+if [[ "${from_tier}" -gt "${to_tier}" ]]; then
+    die "FROM_TIER (${from_tier}) must be a higher tier than TO_TIER (${to_tier})"
+fi
+
+if [[ "${from_tier}" -le 0 ]]; then
+    die "Tier 0 has no filter to reverse"
+fi
 
 # Check if the target branch was supplied. If not, use the current branch
 if [[ -z "${target_branch}" ]]; then
