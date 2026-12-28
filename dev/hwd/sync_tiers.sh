@@ -13,6 +13,7 @@
 #   -b             branch of this repository the changes are to be applied to (default: current branch)
 #   -o             name of the branch to create with the changes (default: hwd/SYSTEM-tierFROM-TIMESTAMP)
 #   -n             only check; do not create the branch
+#   -f             force the creation of the new branch even if it already exists
 #
 # The FROM_TIER view of -b is compared with SOURCE_BRANCH, and the commits SOURCE_BRANCH has on top of
 # it are re-applied (reverse filter) onto -b as a new branch. -b itself is never modified; review the new
@@ -36,11 +37,13 @@ die() {
 target_branch=""
 new_branch=""
 check_only="NO"
+force_create="NO"
 while getopts ":b:o:nh" opt; do
     case "${opt}" in
         b) target_branch="${OPTARG}" ;;
         o) new_branch="${OPTARG}" ;;
         n) check_only="YES" ;;
+        f) force_create="YES" ;;
         *) usage ;;
     esac
 done
@@ -76,18 +79,35 @@ to_rank="${rank}"
 [[ "${from_rank}" -gt "${to_rank}" ]] || die "FROM_TIER (${from_tier}) must be a higher tier than TO_TIER (${to_tier})"
 [[ "${from_rank}" -gt 0 ]] || die "Tier 0 has no filter to reverse"
 
-# Check if the target branch was supplied. If not
+# Check if the target branch was supplied. If not, use the current branch
 if [[ -z "${target_branch}" ]]; then
-    target_branch=
+    target_branch="$(git rev-parse --abbrev-ref HEAD)"
+fi
 
-git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null || die "Branch '${target_branch}' does not exist here"
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "Working tree has uncommitted changes"
+if ! git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null; then
+    die "Branch '${target_branch}' does not exist here"
+fi
+
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    die "Working tree has uncommitted changes"
+fi
 
 if [[ -z "${new_branch}" ]]; then
     new_branch="hwd/${system}-tier${from_tier}-$(date +%Y%m%d%H%M%S)"
 fi
+
+# If this is not a dry run, check that the new branch doesn't exist already
 if [[ "${check_only}" == "NO" ]]; then
-    git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null && die "Branch '${new_branch}' already exists"
+    if git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null; then
+        if [[ "${force_create}" != "YES" ]]; then
+           die "Branch '${new_branch}' already exists"
+        else
+            echo "Warning: Branch '${new_branch}' already exists."
+            echo "This branch will be overwritten!"
+            # Pause a moment to let the user ctrl-c if they want to abort
+            sleep 3s
+        fi
+    fi
 fi
 
 # The FROM_TIER filter is valid on every lower tier: paths a lower tier already lacks are simply absent
@@ -109,7 +129,8 @@ if [[ "${base_tip}" == "${incoming_tip}" ]]; then
     exit 0
 fi
 merge_base="$(git merge-base "${base_ref}" "${incoming_ref}" || true)"
-[[ -n "${merge_base}" ]] || die "${source_branch} shares no history with ${target_branch} as seen from tier ${from_tier}. \
+if [[ -z "${merge_base}" ]]; then
+    die "${source_branch} shares no history with ${target_branch} as seen from tier ${from_tier}. \
 Was the tier ${from_tier} repository created from this repository with the same filter?"
 if [[ "${merge_base}" != "${base_tip}" ]]; then
     echo "NOTE: ${target_branch} has changes since ${source_repo} was created; the new branch is based on the older commit and needs a merge."
@@ -132,12 +153,16 @@ if [[ -n "$(git rev-list --merges "${base_ref}..${incoming_ref}")" ]]; then
     while read -r bridge; do
         exclude+=("^${bridge}^1")
     done < <(git rev-list --merges --grep='^H\(WD\|SD\)-Bridge:' "${incoming_ref}")
+
     linear_ref="refs/hwd/linear/${system}-tier${from_tier}"
     git update-ref "${linear_ref}" "${merge_base}"
+
     linear_work="hwd-linear-work-$$"
     git branch -q "${linear_work}" "${merge_base}"
+
     orig_branch="$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)"
     git checkout -q "${linear_work}"
+
     while read -r commit; do
         git cherry-pick --allow-empty --keep-redundant-commits "${commit}" > /dev/null 2>&1 ||
             {
@@ -146,6 +171,7 @@ if [[ -n "$(git rev-list --merges "${base_ref}..${incoming_ref}")" ]]; then
                 die "Could not replay commit ${commit}. Update ${source_branch} onto the published develop first (update_branch.sh) and resolve conflicts there."
             }
     done < <(git rev-list --reverse --no-merges "${incoming_ref}" "^${merge_base}" "^${base_ref}" "${exclude[@]}")
+
     git update-ref "${linear_ref}" "${linear_work}"
     git checkout -q "${orig_branch}"
     reverse_ref="${linear_ref}"
@@ -165,8 +191,11 @@ if [[ "${merge_base}" != "${base_tip}" ]]; then
             break
         fi
     done < <(git rev-list "refs/heads/${target_branch}")
-    [[ -n "${start_commit}" ]] || die "Could not find the commit of ${target_branch} that ${source_repo} was created from"
+    if [[ -z "${start_commit}" ]]; then
+        die "Could not find the commit of ${target_branch} that ${source_repo} was created from"
+    fi
 fi
+
 git branch -q "${work_branch}" "${start_commit}"
 josh-filter --reverse --update "${reverse_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null ||
     die "josh-filter could not reverse-apply the changes"
@@ -187,6 +216,14 @@ if [[ "${check_only}" == "YES" ]]; then
     echo "Check only: no branch created."
     exit 0
 fi
+
+# Delete the branch if it already exists
+if git show-ref --quiet "refs/heads/${new_branch}"; then
+    if [[ "${force_create}" == "YES" ]]; then
+        git branch -q -D "${new_branch}" > /dev/null 2>&1 || true
+    fi
+fi
+
 git branch -q "${new_branch}" "${work_branch}"
 echo
 echo "Created branch '${new_branch}' in ${top_dir}. Review, then merge it into ${target_branch} or push it for a pull request."
