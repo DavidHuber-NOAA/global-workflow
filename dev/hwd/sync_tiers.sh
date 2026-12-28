@@ -6,8 +6,8 @@
 #   sync_tiers.sh [-b TARGET_BRANCH] [-o NEW_BRANCH] [-n] SYSTEM FROM_TIER TO_TIER SOURCE [SOURCE_BRANCH]
 #
 #   SYSTEM         forecasting system the tiers belong to (e.g., gcafs)
-#   FROM_TIER      tier the changes were made in: 1, 1.5 or 2
-#   TO_TIER        tier of this repository, lower than FROM_TIER (0, 1 or 1.5)
+#   FROM_TIER      tier the changes were made in: 1, 2 or 3
+#   TO_TIER        tier of this repository, lower than FROM_TIER (0, 1 or 2)
 #   SOURCE         path or URL of the FROM_TIER repository
 #   SOURCE_BRANCH  branch of SOURCE holding the changes (default: current branch)
 #   -b             branch of this repository the changes are to be applied to (default: current branch)
@@ -18,7 +18,7 @@
 # The FROM_TIER view of -b is compared with SOURCE_BRANCH, and the commits SOURCE_BRANCH has on top of
 # it are re-applied (reverse filter) onto -b as a new branch. -b itself is never modified; review the new
 # branch and merge it (or open a pull request). To go up several tiers run the script once per step,
-# or go straight to the lower tier: the FROM_TIER filter works on any lower tier (e.g., tier 2 -> tier 0).
+# or go straight to the lower tier: the FROM_TIER filter works on any lower tier (e.g., tier 3 -> tier 0).
 #
 # Requires josh-filter (cargo install josh-cli --locked).
 
@@ -67,9 +67,9 @@ set_rank() {
     case "$1" in
         0) rank=0 ;;
         1) rank=1 ;;
-        1.5) rank=2 ;;
-        2) rank=3 ;;
-        *) die "Unknown tier '$1' (use 0, 1, 1.5 or 2)" ;;
+        2) rank=2 ;;
+        3) rank=3 ;;
+        *) die "Unknown tier '$1' (use 0, 1, 2 or 3)" ;;
     esac
 }
 set_rank "${from_tier}"

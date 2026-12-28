@@ -3,7 +3,7 @@
 #
 # Usage: make_filter.sh SYSTEM TIER
 #   SYSTEM  forecasting system (currently only "gcafs")
-#   TIER    0, 1, 1.5 or 2
+#   TIER    0, 1, 2 or 3
 #
 # The filter excludes the paths in the tier lists. Symbolic links that are kept but whose target is excluded
 # (for example dev/parm/config/gcafs/config.X -> ../gfs/config.X when dev/parm/config/gfs is excluded) would
@@ -11,7 +11,7 @@
 # path. Edits to such a file in a tier repository are applied to the target (and the link is kept) by the
 # reverse filter. Only links to regular files with the same name as the link are mapped.
 #
-# Example: josh-filter "$(./make_filter.sh gcafs 2)" HEAD
+# Example: josh-filter "$(./make_filter.sh gcafs 3)" HEAD
 
 set -eu
 
@@ -30,8 +30,8 @@ top_dir="$(cd "${hwd_dir}/../.." && pwd)"
 case "${tier}" in
     0) tiers=() ;;
     1) tiers=(tier1) ;;
-    1.5) tiers=(tier1 tier1p5) ;;
-    2) tiers=(tier1 tier1p5 tier2) ;;
+    2) tiers=(tier1 tier2) ;;
+    3) tiers=(tier1 tier2 tier3) ;;
     *)
         echo "Unknown tier '${tier}'" >&2
         usage

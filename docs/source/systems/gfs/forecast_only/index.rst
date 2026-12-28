@@ -1,5 +1,5 @@
 #########################
-GFS Tier 2: Forecast-only
+GFS Tier 3: Forecast-only
 #########################
 
 Running GFS forecasts from existing initial conditions, without data assimilation or production-only code.

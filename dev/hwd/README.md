@@ -2,16 +2,16 @@
 
 This directory holds [JOSH](https://josh-project.github.io/josh/) (Just One Single History) filter
 lists used to produce reduced views of the global workflow for a single forecasting system at a given
-tier. For now, only a GCAFS tier 1 list is supported as a prototype. Lists for GCAFS tier 1.5 and
-tier 2 are also available, but should be considered experimental. The tier definitions and the
+tier. For now, only a GCAFS tier 1 list is supported as a prototype. Lists for GCAFS tier 2 and
+tier 3 are also available, but should be considered experimental. The tier definitions and the
 documentation layout that supports them are described in `docs/source/hwd.rst`.
 
 | Tier | View | Lists applied (cumulative) |
 |------|------|----------------------------|
 | 0    | Full global workflow | none (`:/`) |
 | 1    | One forecasting system | `<system>.tier1.list` |
-| 1.5  | System without production code, still cycled (GFS and GCAFS only) | + `<system>.tier1p5.list` |
-| 2    | System forecast-only (no data assimilation, no production code) | + `<system>.tier2.list` |
+| 2    | System without production code, still cycled (GFS and GCAFS only) | + `<system>.tier2.list` |
+| 3    | System forecast-only (no data assimilation, no production code) | + `<system>.tier3.list` |
 
 ## Lists
 These lists are simple text files that contain one file, directory, or pattern to exclude per line.
@@ -31,11 +31,11 @@ Tools are provided to generate the actual JOSH filter and perform the filtering 
 ```bash
 cd dev/hwd
 ./make_filter.sh gcafs 1      # Tier 1
-./make_filter.sh gcafs 1.5    # Tier 1.5
 ./make_filter.sh gcafs 2      # Tier 2
+./make_filter.sh gcafs 3      # Tier 3
 
 # Produce a filtered history
-josh-filter "$(./make_filter.sh gcafs 2)" HEAD
+josh-filter "$(./make_filter.sh gcafs 3)" HEAD
 ```
 
 ## Pushing changes to a lower tier (round trip)
@@ -217,15 +217,15 @@ Several directories GCAFS needs are not tracked in this repository; `sorc/link_w
 them as (git-ignored) symlinks into submodules, so they are available as long as the submodule is kept:
 
 * `parm/gdas/{aero,atm,io,ioda,anlstat,analcalc,jcb-gdas,jcb-algorithms,spoc}` and `ush/python/jcb`
-  come from `sorc/gdas.cd`, which is therefore kept at Tiers 1 and 1.5 (the tracked `parm/gdas/staging`
+  come from `sorc/gdas.cd`, which is therefore kept at Tiers 1 and 2 (the tracked `parm/gdas/staging`
   only holds snow analysis templates and is the only part of `parm/gdas` removed).
 * `parm/post/*`, `parm/ufs/*` templates and CCPP suites come from `sorc/upp.fd` and `sorc/ufs_model.fd`.
 * `parm/chem/nexus` comes from `sorc/nexus.fd`.
 
-At Tier 2 `sorc/gdas.cd` is removed; `link_workflow.sh` skips the links that need it.
+At Tier 3 `sorc/gdas.cd` is removed; `link_workflow.sh` skips the links that need it.
 
 Files that looked removable but are required by kept code were retained: `dev/workflow/aux`,
-`ush/cpfsd.sh` and `ush/getdump.sh` (Tier 2 only), `ush/parse-storm-type.pl` (Tier 2 only),
+`ush/cpfsd.sh` and `ush/getdump.sh` (Tier 3 only), `ush/parse-storm-type.pl` (Tier 3 only),
 `ush/wave_domain_grid.sh`, `ush/wave_extractvars.sh`, `ush/ocnice_extractvars.sh` (used by the
 `extractvars` and archive jobs), and `dev/parm/config/gcafs/config.nsst` and `config.efcs`
 (sourced by `config.fcst.j2`).

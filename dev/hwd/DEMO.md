@@ -52,8 +52,8 @@ git checkout develop
 # Sanity check the exclude lists against the tracked files (Tier 0 only)
 python3 dev/hwd/check_lists.py
 #   tier 1: 1493 files excluded, 786 kept; 2 submodules excluded, 8 kept
-#   tier 1.5: 1578 files excluded, 709 kept; 2 submodules excluded, 8 kept
-#   tier 2: 1676 files excluded, 611 kept; 4 submodules excluded, 6 kept
+#   tier 2: 1578 files excluded, 709 kept; 2 submodules excluded, 8 kept
+#   tier 3: 1676 files excluded, 611 kept; 4 submodules excluded, 6 kept
 
 # Print the JOSH filter (an ":exclude[...]" string built from dev/hwd/gcafs.tier1.list)
 FILTER="$(dev/hwd/make_filter.sh gcafs 1)"
@@ -64,7 +64,7 @@ josh-filter --update refs/heads/gcafs-tier1 "${FILTER}" HEAD
 git ls-tree -r --name-only gcafs-tier1 | wc -l     # 765
 ```
 
-Other tiers: `make_filter.sh gcafs 1.5` (no production code) and `make_filter.sh gcafs 2` (forecast-only).
+Other tiers: `make_filter.sh gcafs 2` (no production code) and `make_filter.sh gcafs 3` (forecast-only).
 
 ## Step 2: create the Tier 1 repository
 

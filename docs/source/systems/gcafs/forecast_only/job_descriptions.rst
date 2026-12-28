@@ -1,5 +1,5 @@
 ##################################
-Tier 2: Forecast-only jobs (GCAFS)
+Tier 3: Forecast-only jobs (GCAFS)
 ##################################
 
 Jobs available in the GCAFS system at this tier. A job may not appear in every configuration.

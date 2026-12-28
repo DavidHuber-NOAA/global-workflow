@@ -1,6 +1,6 @@
-###############################################
-Tier 1.5: Data assimilation (cycled) jobs (GFS)
-###############################################
+#############################################
+Tier 2: Data assimilation (cycled) jobs (GFS)
+#############################################
 
 Jobs available in the GFS system at this tier. A job may not appear in every configuration.
 

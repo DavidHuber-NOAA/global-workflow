@@ -6,7 +6,7 @@
 #   publish_tier.sh [-b BRANCH] [-p PUBLISHED] [-q PUBLISHED_BRANCH] [-o OUT_BRANCH] [-n] SYSTEM TIER
 #
 #   SYSTEM           forecasting system (e.g., gcafs)
-#   TIER             tier to publish: 1, 1.5 or 2
+#   TIER             tier to publish: 1, 2 or 3
 #   -b               Tier 0 branch to filter (default: develop)
 #   -p               path or URL of the published tier repository (omit for the very first publish)
 #   -q               branch of PUBLISHED that holds the tier develop (default: develop)

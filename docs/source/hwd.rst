@@ -27,13 +27,13 @@ Tiers
      - Individual forecasting system
      - Everything needed by one system (e.g., GCAFS), including data assimilation and
        production-only code. Other systems are removed.
-   * - 1.5
+   * - 2
      - System without production code
      - Tier 1 minus production-only code. Cycled experiments with data assimilation can still
        be run. Only defined for GFS and GCAFS.
-   * - 2
+   * - 3
      - System forecast-only
-     - Tier 1.5 minus data assimilation. Forecasts are started from existing initial conditions.
+     - Tier 2 minus data assimilation. Forecasts are started from existing initial conditions.
        Defined for GFS, GEFS, SFS and GCAFS.
 
 The tiers are strictly nested: each tier is a subset of the one above it.
@@ -51,8 +51,8 @@ Documentation is organized so that a tier can be produced purely by deleting pat
      tier0/                             Multi-system material (e.g., combined job table), removed at Tier 1+
      systems/<system>/index.rst         Tier 1 system overview
      systems/<system>/production/       Tier 1 only (production-only)
-     systems/<system>/cycled/           Tier 1 and Tier 1.5 (data assimilation)
-     systems/<system>/forecast_only/    Tier 1, 1.5 and 2
+     systems/<system>/cycled/           Tier 1 and Tier 2 (data assimilation)
+     systems/<system>/forecast_only/    Tier 1, 2 and 3
 
 Every ``toctree`` that lists a variable set of pages uses a ``:glob:`` pattern so that removing a
 directory does not break the build (Sphinx only warns that a glob matched nothing).
@@ -72,7 +72,7 @@ modules by naming convention (``<system>*.py``), so a new system needs its own m
 Build systems are discovered the same way: add ``sorc/build_systems/<system>.yaml``.
 ``dev/hwd/check_lists.py`` verifies that the lists are consistent with the repository.
 
-Changes made in a filtered tier are brought back to a lower tier (for example Tier 2 to Tier 0) with
+Changes made in a filtered tier are brought back to a lower tier (for example Tier 3 to Tier 0) with
 ``dev/hwd/sync_tiers.sh``, which reverse-applies the commits with ``josh-filter --reverse`` onto a new branch for review.
 Tier repositories are published with ``dev/hwd/publish_tier.sh``, which adds a bridge commit when the filter changed so that
 existing branches and forks can still merge ``develop``.

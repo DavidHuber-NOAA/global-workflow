@@ -9,4 +9,4 @@ Production-only components of GCAFS are:
   ``dev/ush/make_ee2_links.sh`` and ``dev/ush/global_net_converter.py``
 * The GDAS fetch helper ``dev/ush/fetch_gdas_for_gcafs.sh``
 
-These are removed from the Tier 1.5 and Tier 2 views of the repository.
+These are removed from the Tier 2 and Tier 3 views of the repository.

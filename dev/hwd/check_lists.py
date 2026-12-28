@@ -22,7 +22,7 @@ import yaml
 
 HWD_DIR = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.abspath(os.path.join(HWD_DIR, '..', '..'))
-TIERS = [('1', ['tier1']), ('1.5', ['tier1', 'tier1p5']), ('2', ['tier1', 'tier1p5', 'tier2'])]
+TIERS = [('1', ['tier1']), ('2', ['tier1', 'tier2']), ('3', ['tier1', 'tier2', 'tier3'])]
 # Directories that Python code adds to sys.path (module root -> repository directory)
 PY_ROOTS = ['dev/workflow', 'ush/python', 'sorc/wxflow/src']
 
@@ -131,7 +131,7 @@ def main():
         for f in kept:
             if f.startswith('sorc/build_systems/'):
                 errors += check_build_system(f, fileset - excluded)
-        tier_arg = {'tier1': '1', 'tier1p5': '1.5', 'tier2': '2'}.get(names[-1])
+        tier_arg = {'tier1': '1', 'tier2': '2', 'tier3': '3'}.get(names[-1])
         made = subprocess.run([os.path.join(TOP, 'dev', 'hwd', 'make_filter.sh'), system, tier_arg],
                               cwd=TOP, text=True, capture_output=True)
         if made.returncode != 0 or made.stderr.strip():

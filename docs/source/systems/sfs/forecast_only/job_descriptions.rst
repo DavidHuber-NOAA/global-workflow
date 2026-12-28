@@ -1,5 +1,5 @@
 ################################
-Tier 2: Forecast-only jobs (SFS)
+Tier 3: Forecast-only jobs (SFS)
 ################################
 
 Jobs available in the SFS system at this tier. A job may not appear in every configuration.

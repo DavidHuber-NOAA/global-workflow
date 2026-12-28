@@ -1,5 +1,5 @@
 ################################
-Tier 2: Forecast-only jobs (GFS)
+Tier 3: Forecast-only jobs (GFS)
 ################################
 
 Jobs available in the GFS system at this tier. A job may not appear in every configuration.

@@ -1,6 +1,6 @@
-#################################################
-Tier 1.5: Data assimilation (cycled) jobs (GCAFS)
-#################################################
+###############################################
+Tier 2: Data assimilation (cycled) jobs (GCAFS)
+###############################################
 
 Jobs available in the GCAFS system at this tier. A job may not appear in every configuration.
 
