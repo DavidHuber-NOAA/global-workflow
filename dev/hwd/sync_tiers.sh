@@ -153,8 +153,12 @@ reverse_ref="${incoming_ref}"
 work_branch=""
 linear_work=""
 cleanup() {
-    [[ -z "${linear_work}" ]] || git branch -q -D "${linear_work}" > /dev/null 2>&1 || true
-    [[ -z "${work_branch}" ]] || git branch -q -D "${work_branch}" > /dev/null 2>&1 || true
+    if [[ -n "${linear_work}" ]]; then
+        git branch -q -D "${linear_work}" > /dev/null 2>&1 || true
+    fi
+    if [[ -n "${work_branch}" ]]; then
+        git branch -q -D "${work_branch}" > /dev/null 2>&1 || true
+    fi
 }
 trap cleanup EXIT
 if [[ -n "$(git rev-list --merges "${base_ref}..${incoming_ref}")" ]]; then
@@ -189,8 +193,8 @@ fi
 
 echo "Reverse-applying the tier ${from_tier} commits ..."
 work_branch="hwd-sync-work-$$"
-# Start from the commit of the target that the tier repository was created from, so that changes
-# made on the target since then do not stop the reverse apply (they are merged by the user afterwards).
+# Start from the commit of the target that the tier repository was created from.
+# This prevents changes made on the target since then from stopping the round-trip.
 start_commit="${target_branch}"
 if [[ "${merge_base}" != "${base_tip}" ]]; then
     start_commit=""
