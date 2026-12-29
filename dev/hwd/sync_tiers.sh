@@ -232,7 +232,7 @@ if [[ "${check_only}" == "YES" ]]; then
     exit 0
 fi
 
-# Delete the branch if it already exists
+# Delete the 'new' branch if it already exists
 if git show-ref --quiet "refs/heads/${new_branch}"; then
     if [[ "${force_create}" == "YES" ]]; then
         git branch -q -D "${new_branch}" > /dev/null 2>&1 || true
