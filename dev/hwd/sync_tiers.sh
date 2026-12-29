@@ -91,8 +91,7 @@ if [[ -z "${target_branch}" ]]; then
     target_branch="$(git rev-parse --abbrev-ref HEAD)"
 fi
 
-git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null
-if [[ $? -ne 0 ]]; then
+if ! git rev-parse --verify --quiet "refs/heads/${target_branch}" > /dev/null; then
     die "Branch '${target_branch}' does not exist here"
 fi
 
@@ -106,10 +105,9 @@ fi
 
 # If this is not a dry run, check that the new branch doesn't exist already
 if [[ "${check_only}" == "NO" ]]; then
-    git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null
-    if [[ $? -eq 0 ]]; then
+    if git rev-parse --verify --quiet "refs/heads/${new_branch}" > /dev/null; then
         if [[ "${force_create}" != "YES" ]]; then
-           die "Branch '${new_branch}' already exists"
+            die "Branch '${new_branch}' already exists"
         else
             echo "Warning: Branch '${new_branch}' already exists."
             echo "This branch will be overwritten!"
@@ -213,8 +211,7 @@ if [[ "${merge_base}" != "${base_tip}" ]]; then
 fi
 
 git branch -q "${work_branch}" "${start_commit}"
-josh-filter --reverse --update "${reverse_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null
-if [[ $? -ne 0 ]]; then
+if ! josh-filter --reverse --update "${reverse_ref}" "${filter}" "refs/heads/${work_branch}" > /dev/null; then
     die "josh-filter could not reverse-apply the changes"
 fi
 
